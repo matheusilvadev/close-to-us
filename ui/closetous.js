@@ -40,12 +40,22 @@ function hideLoading() {
 }
 
 function showError(message) {
-  errorMessageDiv.innerHTML = `
-    <div class="state-container error-state">
-      <div class="error-icon" aria-hidden="true">⚠</div>
-      <p class="state-label">${message}</p>
-    </div>
-  `;
+  errorMessageDiv.innerHTML = "";
+
+  const container = document.createElement("div");
+  container.className = "state-container error-state";
+
+  const icon = document.createElement("div");
+  icon.className = "error-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "⚠";
+
+  const label = document.createElement("p");
+  label.className = "state-label";
+  label.textContent = message;
+
+  container.append(icon, label);
+  errorMessageDiv.appendChild(container);
   errorMessageDiv.classList.remove("hidden");
 }
 
@@ -324,6 +334,19 @@ function parseAsteroidData(asteroid) {
   };
 }
 
+// --- Helper para criação segura de elementos <span> sem interpolação HTML ---
+function createSpan(className, text, attributes = {}) {
+  const span = document.createElement("span");
+  span.className = className;
+  if (text !== undefined && text !== null) {
+    span.textContent = text;
+  }
+  for (const [attr, value] of Object.entries(attributes)) {
+    span.setAttribute(attr, value);
+  }
+  return span;
+}
+
 // --- Renderização dos asteroides com design system monocromático ---
 function renderAsteroids(asteroids) {
   resultsDiv.innerHTML = "";
@@ -342,17 +365,20 @@ function renderAsteroids(asteroids) {
     row.style.setProperty("--row-index", index);
 
     const statusBadge = parsed.isHazardous
-      ? `<span class="hazardous" aria-label="Potencialmente perigoso">Potencialmente perigoso</span>`
-      : `<span class="safe" aria-label="Não potencialmente perigoso">— Não perigoso</span>`;
+      ? createSpan("hazardous", "Potencialmente perigoso", { "aria-label": "Potencialmente perigoso" })
+      : createSpan("safe", "— Não perigoso", { "aria-label": "Não potencialmente perigoso" });
 
-    row.innerHTML = `
-      <span class="asteroid-name" title="${parsed.designation}">${parsed.designation}</span>
-      <span class="asteroid-data" data-label="Diâmetro máx.">${parsed.formattedDiameter}</span>
-      <span class="asteroid-data" data-label="Velocidade">${parsed.formattedVelocity}</span>
-      <span class="asteroid-data" data-label="Distância">${parsed.formattedDistance}</span>
-      <span class="asteroid-data" data-label="Corpo em órbita">${parsed.orbitingBody}</span>
-      <span class="asteroid-status" data-label="Status">${statusBadge}</span>
-    `;
+    const statusWrapper = createSpan("asteroid-status", null, { "data-label": "Status" });
+    statusWrapper.appendChild(statusBadge);
+
+    row.append(
+      createSpan("asteroid-name", parsed.designation, { title: parsed.designation }),
+      createSpan("asteroid-data", parsed.formattedDiameter, { "data-label": "Diâmetro máx." }),
+      createSpan("asteroid-data", parsed.formattedVelocity, { "data-label": "Velocidade" }),
+      createSpan("asteroid-data", parsed.formattedDistance, { "data-label": "Distância" }),
+      createSpan("asteroid-data", parsed.orbitingBody, { "data-label": "Corpo em órbita" }),
+      statusWrapper
+    );
 
     resultsDiv.appendChild(row);
   });
